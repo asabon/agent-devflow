@@ -1,1 +1,109 @@
 # agent-devflow
+
+English | [日本語](README.ja.md)
+
+A solo, Issue-driven development workflow skill generated with `vajra`. It guides an AI coding agent from chat-based specification refinement to GitHub Issue creation, session-isolated implementation via `git worktree` (`agent-worktree`), exhaustive pre-PR local AI review, PR creation, and CodeRabbit PR label-driven review handling.
+
+## Features
+
+- **Spec-to-Issue in main tree**: Refine requirements and acceptance criteria in chat before creating a GitHub Issue (with explicit human approval).
+- **Automatic `git worktree` isolation**: Each implementation session automatically creates and works inside an isolated worktree via [agent-worktree](https://github.com/asabon/agent-worktree) (`wt.ps1`), enabling parallel multi-session development without polluting `main`.
+- **Independent local AI pre-review**: Audits the full diff in an independent context (`local-review`) before opening a PR, catching bugs, design flaws, and missing tests locally to minimize CodeRabbit review usage.
+- **CodeRabbit PR label contract**: Handles GitHub Actions–triggered CodeRabbit reviews via PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`).
+- **Reusable across repositories**: Repository-specific commands and paths are parameterized as bindings in `.flow/agent-devflow/project.md`.
+
+## Installation & Setup
+
+Install the skill into your project or global skills directory:
+
+```bash
+npx skills add asabon/agent-devflow
+```
+
+Then create `.flow/agent-devflow/project.md` at the root of your target repository (see [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) for all required bindings, or run `node skills/agent-devflow/scripts/flow.mjs install` to generate a skeleton):
+
+```yaml
+---
+test: pnpm test
+lint: pnpm lint
+typecheck: pnpm typecheck
+code: [src/**, test/**]
+wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\agent-worktree\scripts\wt.ps1"
+issue_create: gh issue create
+issue_view: gh issue view
+pr_view: gh pr view
+pr_merge: gh pr merge
+base_branch: main
+---
+```
+
+Invoke the skill explicitly with `/agent-devflow`.
+
+## Workflow Graph
+
+```mermaid
+flowchart TD
+  router([router])
+  spec_to_issue["Spec to Issue"]
+  implement_issue["Implement Issue"]
+  bug_fix["Bug Fix"]
+  local_review{{"Local AI Pre-Review (tracer → hardened)"}}
+  create_pr["Create PR"]
+  address_review["Address Review"]
+  cleanup_worktree["Cleanup Worktree"]
+  investigation[/"Investigation"/]
+  pause_and_resume[/"Pause and Resume"/]
+  end_((end))
+
+  router --> spec_to_issue
+  router --> implement_issue
+  router --> bug_fix
+  router --> local_review
+  router --> create_pr
+  router --> address_review
+  router --> cleanup_worktree
+  router --> investigation
+  router --> pause_and_resume
+
+  spec_to_issue --> implement_issue
+  spec_to_issue --> end_
+  implement_issue --> local_review
+  implement_issue --> bug_fix
+  implement_issue --> end_
+  bug_fix --> local_review
+  bug_fix --> investigation
+  local_review --> create_pr
+  local_review --> implement_issue
+  create_pr --> address_review
+  create_pr --> cleanup_worktree
+  create_pr --> end_
+  address_review --> cleanup_worktree
+  address_review --> end_
+  address_review --> pause_and_resume
+```
+
+## Playbooks
+
+| Playbook | Kind | Purpose |
+|---|---|---|
+| [spec-to-issue](skills/agent-devflow/playbooks/spec-to-issue.md) | work | Refine specs in chat on the main tree and create a GitHub Issue after approval (`[human-gate]`) |
+| [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | Auto-create a session worktree via `wt.ps1`, implement the Issue, and run tests (`test-after`) |
+| [bug-fix](skills/agent-devflow/playbooks/bug-fix.md) | work | Write a failing reproduction test, fix the root cause, and pass all checks |
+| [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | Audit the full diff in an independent context until zero blocking findings remain |
+| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | Open a PR via `wt.ps1 pr`, preserve the worktree, and inspect CodeRabbit PR labels |
+| [address-review](skills/agent-devflow/playbooks/address-review.md) | work | Branch on CodeRabbit PR labels, resume the worktree, fix issues, and push updates |
+| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | Confirm merge (`[human-gate]`), merge the PR, and remove the worktree via `wt.ps1 cleanup` |
+| [investigation](skills/agent-devflow/playbooks/investigation.md) | service | Read-only codebase investigation on the main tree (`writes: []`) |
+| [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | Pause or resume a session worktree using `wt.ps1 current` / `resume` |
+
+## CodeRabbit PR Label Contract
+
+| PR Label | Workflow Behavior |
+|---|---|
+| `ai: not-reviewed` / `ai: skipped` | Wait for CodeRabbit review; preserve worktree and pause |
+| `ai: changes-requested` | Resume worktree, fix findings with tests, and push for re-review |
+| `ai: approved` | Review complete; proceed to `cleanup-worktree` for merge confirmation |
+
+## License
+
+[MIT](LICENSE)
