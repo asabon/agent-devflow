@@ -1,5 +1,10 @@
 # agent-devflow
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-vajra_0.3.0-purple.svg)](skills/agent-devflow/SKILL.md)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933.svg?logo=node.js&logoColor=white)](skills/agent-devflow/scripts/flow.mjs)
+[![GitHub Issues](https://img.shields.io/github/issues/asabon/agent-devflow)](https://github.com/asabon/agent-devflow/issues)
+
 [English](README.md) | 日本語
 
 `vajra` を使って作成した、個人開発向けの Issue ドリブン開発ワークフロースキルです。チャットでの仕様詰めから GitHub Issue 化、`git worktree`（`agent-worktree`）によるセッションごとの自動隔離実装、PR 前の徹底的なローカル AI レビュー、PR 作成、CodeRabbit の PR ラベルに応じた指摘対応・マージ後クリーンアップまでを一貫して支援します。

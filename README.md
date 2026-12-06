@@ -1,5 +1,10 @@
 # agent-devflow
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-vajra_0.3.0-purple.svg)](skills/agent-devflow/SKILL.md)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933.svg?logo=node.js&logoColor=white)](skills/agent-devflow/scripts/flow.mjs)
+[![GitHub Issues](https://img.shields.io/github/issues/asabon/agent-devflow)](https://github.com/asabon/agent-devflow/issues)
+
 English | [日本語](README.ja.md)
 
 A solo, Issue-driven development workflow skill generated with `vajra`. It guides an AI coding agent from chat-based specification refinement to GitHub Issue creation, session-isolated implementation via `git worktree` (`agent-worktree`), exhaustive pre-PR local AI review, PR creation, and CodeRabbit PR label-driven review handling.
