@@ -1,0 +1,114 @@
+# agent-devflow
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-vajra_0.3.0-purple.svg)](skills/agent-devflow/SKILL.md)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933.svg?logo=node.js&logoColor=white)](skills/agent-devflow/scripts/flow.mjs)
+[![GitHub Issues](https://img.shields.io/github/issues/asabon/agent-devflow)](https://github.com/asabon/agent-devflow/issues)
+
+[English](README.md) | 日本語
+
+`vajra` を使って作成した、個人開発向けの Issue ドリブン開発ワークフロースキルです。チャットでの仕様詰めから GitHub Issue 化、`git worktree`（`agent-worktree`）によるセッションごとの自動隔離実装、PR 前の徹底的なローカル AI レビュー、PR 作成、CodeRabbit の PR ラベルに応じた指摘対応・マージ後クリーンアップまでを一貫して支援します。
+
+## 特徴
+
+- **メインツリーでの仕様詰め → Issue 化**: チャットで AI と仕様・受け入れ条件を詰め、人間の承認（Human Gate）後に GitHub Issue を作成します。
+- **`git worktree` による自動環境隔離**: Issue 実装時は [agent-worktree](https://github.com/asabon/agent-worktree)（`wt.ps1`）を使ってセッション専用の worktree を自動作成・移動し、複数セッションでの並行開発を可能にします。
+- **独立コンテキストでの事前ローカル AI レビュー**: PR 作成前に別コンテキストで diff 全体・設計・エッジケース・セキュリティを徹底レビュー（`local-review`）し、CodeRabbit の無料枠消費と指摘数を抑えます。
+- **CodeRabbit PR ラベル連携**: GitHub Actions で自動実行される CodeRabbit の結果を PR ラベル（`ai: not-reviewed` / `ai: skipped` / `ai: changes-requested` / `ai: approved`）で判定し、待機・修正・完了を分岐します。
+- **リポジトリ非依存の再利用性**: コマンドやパスはバインディング（`${...}`）として抽象化されており、別リポジトリでも `.flow/agent-devflow/project.md` を用意するだけで再利用できます。
+
+## インストール・初期設定
+
+スキルをインストールします：
+
+```bash
+npx skills add asabon/agent-devflow
+```
+
+対象リポジトリのルートに `.flow/agent-devflow/project.md` を作成し、プロジェクト固有のコマンドやパスを設定します（一覧は [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) を参照。`node skills/agent-devflow/scripts/flow.mjs install` で雛形生成も可能です）：
+
+```yaml
+---
+test: pnpm test
+lint: pnpm lint
+typecheck: pnpm typecheck
+code: [src/**, test/**]
+wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\agent-worktree\scripts\wt.ps1"
+issue_create: gh issue create
+issue_view: gh issue view
+pr_view: gh pr view
+pr_merge: gh pr merge
+base_branch: main
+---
+```
+
+チャットから `/agent-devflow` を指定して起動します。
+
+## ワークフロー図
+
+```mermaid
+flowchart TD
+  router([router])
+  spec_to_issue["Spec to Issue"]
+  implement_issue["Implement Issue"]
+  bug_fix["Bug Fix"]
+  local_review{{"Local AI Pre-Review (tracer → hardened)"}}
+  create_pr["Create PR"]
+  address_review["Address Review"]
+  cleanup_worktree["Cleanup Worktree"]
+  investigation[/"Investigation"/]
+  pause_and_resume[/"Pause and Resume"/]
+  end_((end))
+
+  router --> spec_to_issue
+  router --> implement_issue
+  router --> bug_fix
+  router --> local_review
+  router --> create_pr
+  router --> address_review
+  router --> cleanup_worktree
+  router --> investigation
+  router --> pause_and_resume
+
+  spec_to_issue --> implement_issue
+  spec_to_issue --> end_
+  implement_issue --> local_review
+  implement_issue --> bug_fix
+  implement_issue --> end_
+  bug_fix --> local_review
+  bug_fix --> investigation
+  local_review --> create_pr
+  local_review --> implement_issue
+  create_pr --> address_review
+  create_pr --> cleanup_worktree
+  create_pr --> end_
+  address_review --> cleanup_worktree
+  address_review --> end_
+  address_review --> pause_and_resume
+```
+
+## プレイブック一覧
+
+| プレイブック | 種別 | 役割 |
+|---|---|---|
+| [spec-to-issue](skills/agent-devflow/playbooks/spec-to-issue.md) | work | メインツリーで仕様を詰め、承認（Human Gate）後に GitHub Issue を作成 |
+| [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | `wt.ps1 create` で worktree を自動作成・移動し、実装とテスト（`test-after`）を実施 |
+| [bug-fix](skills/agent-devflow/playbooks/bug-fix.md) | work | 隔離 worktree 内で再現テスト作成 → 根本修正 → 各種チェック通過 |
+| [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | PR 前に独立コンテキストで diff 全体を監査し、指摘ゼロまで修正ループ |
+| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | `wt.ps1 pr` で PR を作成し、worktree を保持したまま CodeRabbit のラベルを確認 |
+| [address-review](skills/agent-devflow/playbooks/address-review.md) | work | PR ラベルに応じて待機・worktree 復帰修正・再 push・次フェーズ遷移を実施 |
+| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | マージ承認（Human Gate）後、PR マージと `wt.ps1 cleanup` で worktree を削除 |
+| [investigation](skills/agent-devflow/playbooks/investigation.md) | service | メインツリーでの読み取り専用調査・設計相談（`writes: []`） |
+| [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | `wt.ps1 current` / `resume` を使った複数セッション間の作業中断・復帰 |
+
+## CodeRabbit PR ラベルの振る舞い
+
+| PR ラベル | ワークフローの動作 |
+|---|---|
+| `ai: not-reviewed` / `ai: skipped` | CodeRabbit レビュー待ち（worktree を保持して待機・終了） |
+| `ai: changes-requested` | `wt.ps1 resume` で worktree に復帰し、修正・テスト・再 push |
+| `ai: approved` | レビュー完了（`cleanup-worktree` へ進み、マージ確認後に片付け） |
+
+## License
+
+[MIT](LICENSE)
