@@ -1,0 +1,139 @@
+// Reading the agent's tool calls for the hooks: which tool it is (shell, edit or other) and what it
+// would run or change, from the payloads of Claude Code, Codex, GitHub Copilot, VS Code and
+// Antigravity. Payloads differ slightly between agents; read the fields every current agent provides.
+
+// Claude Code: Bash; Edit, Write, MultiEdit, NotebookEdit. Codex: shell, local_shell, exec_command;
+// apply_patch. Copilot CLI: bash or powershell, create and edit ({ path }); its PascalCase hooks
+// report these as Bash, Read and Edit, and an apply_patch edit as Edit with the bare patch text as
+// tool_input. VS Code: run_in_terminal ({ command }), create_file, replace_string_in_file,
+// insert_edit_into_file, edit_notebook_file ({ filePath }), multi_replace_string_in_file
+// ({ replacements: [{ filePath }] }). Antigravity: run_command ({ CommandLine, Cwd }), write_file,
+// edit_file ({ Path, Content, Target, Replacement }), write_to_file, replace_file_content,
+// multi_replace_file_content ({ TargetFile, ReplacementChunks }).
+const SHELL_TOOLS = new Set(["bash", "powershell", "shell", "local_shell", "exec_command", "run_in_terminal", "run_command"]);
+const EDIT_TOOLS = new Set([
+  "edit", "write", "create", "multiedit", "notebookedit",
+  "create_file", "replace_string_in_file", "multi_replace_string_in_file", "insert_edit_into_file", "edit_notebook_file", "write_file", "edit_file", "write_to_file", "replace_file_content", "multi_replace_file_content",
+]);
+// Any other tool is read by its input: a tool whose name says it only reads is let through; for
+// the rest, values under these keys are read as shell lines or as code, and every value is checked
+// as a path against the rails. The name is read by its words (its last part, for MCP tools named
+// server__tool), so `view_settings` reads and `format` or `terminal_info` do not delete.
+const READ_ONLY_TOOL = /^(read|get|list|search|grep|glob|find|view|ls|stat|fetch|query|describe|show|lookup|inspect|web)/;
+const ACTING_WORD = /^(write|creat|updat|set$|put$|post$|delet|remov|move|renam|edit|exec|run$|apply|patch|save|insert|append|replac|upload|kill|push|commit|mkdir|copy|install)/;
+const DELETING_WORD = /^(delet|remov|rm$|rmdir|move|renam|clean|purge|unlink|trash|eras|wipe)/;
+const nameWords = (name) => String(name).split(/__|[.:/]/).pop().replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// Keys that say where a tool runs, not what it changes: a deleting tool's `cwd` is not deleted.
+const CONTEXT_KEY = /^(cwd|root|dir|working_?dir(ectory)?|workspace(_?root)?|base_?dir|project_?(dir|root))$/i;
+const COMMAND_KEY = /^(command|cmd|commandline|command_line|args|argv)$/i;
+const CODE_KEY = /^(code|script|source|program)$/i;
+const MAX_INPUT_DEPTH = 32;
+// Values that a tool submits as a prompt: a `prompt` (a scheduled or delegated task). A subagent's
+// prompt (Task, Agent) never reaches the prompt hook. A message is not read as one: guessing from a
+// tool's name which messages come back as prompts blocked the agent from writing to the user (a
+// chat post, a notification) while a question waited for them, so it could not ask.
+const PROMPT_KEY = /^prompt$/i;
+const SUBAGENT = /^(task|agent)$/;
+
+// An argv array quoted back into one line, so `["bash", "-lc", "x y"]` keeps its script whole.
+const quoteArgv = (c) => c.map((a) => String(a)).map((a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, "'\\''")}'`)).join(" ");
+
+// Every string in a tool's input with the key it sits under; a list of strings under a command
+// key is one argv. Past MAX_INPUT_DEPTH the rest is kept as one JSON string, so nothing is dropped.
+function inputStrings(v, key = "", depth = 0, out = []) {
+  if (depth > MAX_INPUT_DEPTH) out.push({ key, text: JSON.stringify(v) ?? "" });
+  else if (typeof v === "string") out.push({ key, text: v });
+  else if (Array.isArray(v)) {
+    if (COMMAND_KEY.test(key) && v.length && v.every((x) => typeof x === "string")) out.push({ key, text: quoteArgv(v) });
+    else for (const x of v) inputStrings(x, key, depth + 1, out);
+  } else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) inputStrings(x, k, depth + 1, out);
+  return out;
+}
+
+/**
+ * Extracts and normalizes tool input arguments from varied agent payloads.
+ * @param {object} input - Raw hook input from the host agent
+ * @returns {object} Normalized tool input dictionary
+ */
+export function toolInput(input) {
+  const ti = input.tool_input ?? input.toolInput ?? input.toolArgs ?? input.toolCall?.args ?? input.input ?? {};
+  if (typeof ti !== "string") return ti || {};
+  try { return JSON.parse(ti) || {}; } catch { return { input: ti }; }
+}
+
+const patchPaths = (ti) => {
+  const text = Object.values(ti).filter((v) => typeof v === "string").join("\n");
+  return [...text.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm)].map((m) => m[1].trim());
+};
+
+/**
+ * Extracts removed and added chunks or whole file content from an edit call.
+ * @param {object} ti - Tool input dictionary for an edit tool
+ * @returns {{ removed: string, added: string, whole: string | undefined }} Extracted text changes
+ */
+function editChange(ti) {
+  const chunks = [
+    ...(Array.isArray(ti.ReplacementChunks) ? ti.ReplacementChunks : []),
+    ...(Array.isArray(ti.replacement_chunks) ? ti.replacement_chunks : []),
+    ...(Array.isArray(ti.replacementChunks) ? ti.replacementChunks : []),
+  ];
+  const edits = [ti, ...(Array.isArray(ti.edits) ? ti.edits : []), ...(Array.isArray(ti.replacements) ? ti.replacements : []), ...chunks].filter((e) => e && typeof e === "object");
+  const pick = (e, keys) => keys.map((k) => e[k]).filter((v) => typeof v === "string");
+  const patch = Object.values(ti).filter((v) => typeof v === "string" && v.includes("*** ")).join("\n");
+  const removed = [...edits.flatMap((e) => pick(e, ["old_string", "oldString", "old_str", "Target", "target", "TargetContent"])), ...patch.split("\n").filter((l) => l.startsWith("-"))].join("\n");
+  const added = [...edits.flatMap((e) => pick(e, ["new_string", "newString", "new_str", "code", "Replacement", "replacement", "ReplacementContent"])), ...patch.split("\n").filter((l) => l.startsWith("+"))].join("\n");
+  const whole = pick(ti, ["content", "file_text", "CodeContent", "contents", "Content"])[0];
+  return { removed, added, whole };
+}
+
+// A line runs in PowerShell from a PowerShell tool and in a POSIX shell from Bash or anywhere but
+// Windows; a shell tool other than Bash on Windows may run either, so it is read both ways.
+// Only the shell the line runs in is read: reading a Bash line as PowerShell as well found
+// deletions in ordinary lines (`rm -rf build/* && echo \`date\``), which was the hooks' worst source
+// of false blocks. Only Claude Code's Bash is always a POSIX shell (Git Bash on Windows): Codex and
+// Copilot report their Windows shell, PowerShell, as Bash too, so there it is read both ways.
+const shellLine = (name, command, bashIsPosix) => ({ command, ps: /^(powershell|pwsh)$/.test(name) ? true : process.platform === "win32" && !(name === "bash" && bashIsPosix) ? "both" : false });
+
+// What a tool call does, as the hooks check it:
+//   { kind: "shell", lines: [{ command, ps }] }
+//   { kind: "edit", paths, change }       paths empty when the edit names no file the hook can find
+//   { kind: "other", readOnly, deletes, lines, code, prompts, values: [{ text, context }] }
+//                                         any other tool, read by its input
+/**
+ * Determines the intended action of a tool call (shell execution, file edit, or other tool).
+ * @param {object} input - Tool call payload from the agent hook
+ * @param {object} [opts] - Extraction options
+ * @param {boolean} [opts.bashIsPosix=true] - False when PowerShell tools might be reported as Bash
+ * @returns {object} Action classification with target paths, command lines, or change deltas
+ */
+export function toolAction(input, { bashIsPosix = true } = {}) {
+  const rawName = String(input.tool_name || input.toolName || input.toolCall?.name || "");
+  const name = rawName.toLowerCase();
+  const ti = toolInput(input);
+  if (SHELL_TOOLS.has(name) || (!name && (ti.command || input.command))) {
+    const c = ti.command ?? ti.cmd ?? ti.CommandLine ?? ti.command_line ?? input.command ?? "";
+    let command = Array.isArray(c) ? quoteArgv(c) : String(c);
+    // A shell call whose command sits under a field the hook does not know: read every value.
+    if (!command.trim()) command = inputStrings(ti).map((x) => x.text).join("\n");
+    // Antigravity's run_command runs in its Cwd; other agents' calls run where the payload's cwd says.
+    return { kind: "shell", lines: [shellLine(name, command, bashIsPosix)], ...(name === "run_command" && typeof ti.Cwd === "string" && ti.Cwd ? { cwd: ti.Cwd } : {}) };
+  }
+  if (name === "apply_patch" || name === "applypatch") return { kind: "edit", paths: patchPaths(ti), change: editChange(ti) };
+  if (EDIT_TOOLS.has(name)) {
+    const one = (e) => e?.file_path || e?.filePath || e?.path || e?.notebook_path || e?.target_file || e?.absolute_path || e?.Path || e?.TargetFile || e?.targetFile;
+    const paths = [one(ti), ...patchPaths(ti)];
+    for (const list of [ti.replacements, ti.edits]) if (Array.isArray(list)) paths.push(...list.map(one));
+    return { kind: "edit", paths: paths.filter(Boolean).map(String), change: editChange(ti) };
+  }
+  const values = inputStrings(ti);
+  return {
+    kind: "other",
+    readOnly: ((w) => READ_ONLY_TOOL.test(w[0] || "") && !w.some((x) => ACTING_WORD.test(x)))(nameWords(rawName)),
+    deletes: nameWords(rawName).some((x) => DELETING_WORD.test(x)),
+    lines: values.filter((x) => COMMAND_KEY.test(x.key)).map((x) => shellLine(name, x.text, bashIsPosix)),
+    code: values.filter((x) => CODE_KEY.test(x.key)).map((x) => x.text),
+    prompts: SUBAGENT.test(name) ? [] : values.filter((x) => PROMPT_KEY.test(x.key)).map((x) => x.text),
+    // Every value is checked as a path; prose resolves to no real path, so it does no harm.
+    values: values.filter((x) => x.text && x.text.length < 4096).map((x) => ({ text: x.text.replace(/^file:\/\//i, ""), context: CONTEXT_KEY.test(x.key) })),
+  };
+}
