@@ -12,7 +12,7 @@ Read [principles.md](principles.md) once at the start of a task.
 
 ## How to run
 
-Follow the graph by hand. A `${...}` in a playbook is a project binding: a command, path or other value this repository sets in `.flow/agent-devflow/project.md`. If a value is missing there, ask the user; never guess it.
+Follow the graph by hand. A `${...}` in a playbook is a project binding: a command, path or other value this repository sets in `.flow/agent-devflow/project.md`. If `.flow/agent-devflow/project.md` does not exist yet, inspect the repository's toolchain files (e.g., `package.json`, `pyproject.toml`, `Cargo.toml`, CI config), propose initial binding values based on [bindings.md](bindings.md), and create `.flow/agent-devflow/project.md` after user confirmation before starting. If a specific value is missing there, ask the user; never guess it.
 
 1. Match the request to one playbook below and read its file. Say which one you picked.
 2. Do its steps in order. Say which step you skip and why; never drop one silently.
