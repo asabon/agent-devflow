@@ -27,11 +27,13 @@ This workflow relies on the following external tools and GitHub Actions integrat
 
 ## Installation & Setup
 
-Install the skill into your project or global skills directory:
+Install the pinned release globally (`-g`):
 
 ```bash
-npx skills add asabon/agent-devflow
+npx skills add https://github.com/asabon/agent-devflow/tree/v0.1.0 -g
 ```
+
+*(If you want the latest `main` branch instead, run `npx skills add asabon/agent-devflow -g`.)*
 
 Then create `.flow/agent-devflow/project.md` at the root of your target repository (see [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) for all required bindings, or run `node skills/agent-devflow/scripts/flow.mjs install` to generate a skeleton):
 
