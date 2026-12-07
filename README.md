@@ -17,6 +17,14 @@ A solo, Issue-driven development workflow skill generated with `vajra`. It guide
 - **CodeRabbit PR label contract**: Handles GitHub Actions–triggered CodeRabbit reviews via PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`).
 - **Reusable across repositories**: Repository-specific commands and paths are parameterized as bindings in `.flow/agent-devflow/project.md`.
 
+## Prerequisites
+
+This workflow relies on the following external tools and GitHub Actions integrations:
+
+1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: Installed so `wt.ps1` can manage session-isolated `git worktree` creation, PR creation, resume, and cleanup.
+2. **[asabon/ai-status-labeler](https://github.com/asabon/ai-status-labeler)**: Configured on the target repository so CodeRabbit review outcomes automatically apply PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`).
+3. **Scheduled re-review trigger** (e.g. via `asabon/asabon.github.io`): A periodic GitHub Actions workflow that re-triggers CodeRabbit on unreviewed/skipped PRs (accommodating per-repo free-tier rate limits) so `agent-devflow` only needs to poll for `ai: approved`.
+
 ## Installation & Setup
 
 Install the skill into your project or global skills directory:
