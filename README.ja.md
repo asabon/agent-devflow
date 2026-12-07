@@ -27,11 +27,13 @@
 
 ## インストール・初期設定
 
-スキルをインストールします：
+安定版リリース（`v0.1.0`）をグローバル（`-g`）にインストールします：
 
 ```bash
-npx skills add asabon/agent-devflow
+npx skills add https://github.com/asabon/agent-devflow/tree/v0.1.0 -g
 ```
+
+*（開発中の最新 `main` ブランチを使う場合は `npx skills add asabon/agent-devflow -g` を実行してください）*
 
 対象リポジトリのルートに `.flow/agent-devflow/project.md` を作成し、プロジェクト固有のコマンドやパスを設定します（一覧は [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) を参照。`node skills/agent-devflow/scripts/flow.mjs install` で雛形生成も可能です）：
 
