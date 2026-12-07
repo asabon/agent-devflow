@@ -8,7 +8,6 @@ wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\ag
 issue_create: gh issue create
 issue_view: gh issue view
 pr_view: gh pr view
-pr_merge: gh pr merge
 base_branch: main
 ---
 

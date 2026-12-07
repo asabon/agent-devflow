@@ -24,4 +24,4 @@ Write a failing reproduction test before fixing a defect, and verify the root ca
 
 ## Gate the irreversible
 
-Stop for explicit user confirmation at `[human-gate]` before creating external Issues (`${issue_create}`), merging PRs (`${pr_merge}`), or deleting worktrees (`${wt_cmd} cleanup`). Applies whenever a step is marked `[irreversible]`.
+Stop for explicit user confirmation at `[human-gate]` before creating external Issues (`${issue_create}`) or deleting worktrees (`${wt_cmd} cleanup`). Never merge PRs from the agent; wait for the user to merge and confirm. Applies whenever a step is marked `[irreversible]`.

@@ -6,7 +6,6 @@ lifecycle: hardened
 kind: work
 terminal: true
 irreversible:
-  - ${pr_merge}
   - ${wt_cmd}
 ---
 
@@ -14,18 +13,18 @@ irreversible:
 
 ## Purpose
 
-Confirm final merge approval with the user, merge the approved PR if not yet merged, and remove the finished session `git worktree`.
+Wait for the user to merge the approved PR themselves, verify the PR is `MERGED`, and remove the finished session `git worktree` and local branch.
 
 ## Parameters
 
 - Timebox: none
-- Merge prerequisite: PR has `ai: approved` (or explicit user override) and CI checks are green
+- Merge owner: user only (the agent never merges PRs)
 
 ## Steps
 
-1. Run `${pr_view}` to confirm PR merge state (`OPEN` vs `MERGED`), review labels (`ai: approved`), and CI check status.
-2. [human-gate] Present the PR URL, label/CI status, and worktree path to the user and ask for explicit approval to merge (if open) and clean up the worktree.
-3. [irreversible] If the PR is still open, run `${pr_merge}` to merge it into `${base_branch}`.
+1. Run `${pr_view}` to inspect the PR merge state (`OPEN` vs `MERGED`), review labels (`ai: approved`), and CI check status.
+2. [human-gate] If the PR is still `OPEN`, report the PR URL and `ai: approved` status to the user, ask them to merge it themselves and notify when done (never merge the PR from the agent); if already `MERGED`, confirm cleanup with the user.
+3. Re-run `${pr_view}` to verify the PR state is `MERGED` before deleting any local worktree or branch.
 4. [irreversible] Run `${wt_cmd} cleanup -Branch "<branch>"` (or `${wt_cmd} cleanup -Merged`) to remove the session worktree and local topic branch.
 5. Return to the main tree on `${base_branch}` and pull latest changes (`git pull`).
 
@@ -35,4 +34,4 @@ Confirm final merge approval with the user, merge the approved PR if not yet mer
 
 ## Reply with
 
-- Merged PR URL, confirmation that the worktree was cleaned up, and current main tree status.
+- Merged PR URL, confirmation that the worktree and branch were cleaned up, and current main tree status.
