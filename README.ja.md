@@ -43,6 +43,37 @@ base_branch: main
 
 チャットから `/agent-devflow` を指定して起動します。
 
+## 使い方（開発の進め方）
+
+通常の機能開発では、ユーザーが操作するのは以下の4ステップだけです（Issue 承認後から `ai: approved` 獲得までは AI が自律実行します）：
+
+1. **仕様を詰めて Issue を作成する** *（メインツリーで対話）*
+   ```text
+   /agent-devflow ユーザー認証機能を追加したいので、仕様を詰めて Issue にしてください
+   ```
+   - AI と要件・受け入れ条件（AC）を詰め、最後の確認（`[human-gate]`）で承認すると GitHub Issue が作成されます。
+
+2. **実装〜ローカル AI レビュー〜PR 作成〜CodeRabbit 承認待ち** *（worktree 内で自律実行）*
+   ```text
+   /agent-devflow Issue #12 を実装して、PR 作成と CodeRabbit の承認（ai: approved）まで進めてください
+   ```
+   - AI が自動で専用 worktree を作成（`wt.ps1 create`）し、実装・テスト、独立コンテキストの事前ローカルレビュー（`local-review`）、PR 作成（`wt.ps1 pr`）まで進めます。
+   - PR 作成後もそのままラベルを定期ポーリング（上限90分）し、`ai: changes-requested` が出れば自動で修正・再 push（最大5回ループ）して **`ai: approved` になるまで完了しません**。
+
+3. **PR をマージする** *（人間が GitHub 上で実施）*
+   - AI から `ai: approved` の報告を受けたら、ユーザー自身で PR を確認・マージします（AI はマージを行いません）。
+
+4. **worktree とローカルブランチを片付ける** *（マージ後に報告）*
+   ```text
+   /agent-devflow PR #15 をマージしました。worktree を片付けてください
+   ```
+   - AI が `gh pr view` で `MERGED` を確認したうえで `wt.ps1 cleanup` を実行し、`main` ブランチを最新化します。
+
+### その他のスポット利用例
+- **調査・質問だけしたい** *（メインツリー・読み取り専用）*: `/agent-devflow 認証トークンの更新処理を調査して`
+- **突発バグを直したい** *（worktree 自動隔離）*: `/agent-devflow ログイン後のリダイレクト不具合を修正して`
+- **別セッションの作業を再開したい**: `/agent-devflow 前回の作業を再開して`
+
 ## ワークフロー図
 
 ```mermaid

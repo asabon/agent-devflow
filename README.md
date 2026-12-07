@@ -43,6 +43,36 @@ base_branch: main
 
 Invoke the skill explicitly with `/agent-devflow`.
 
+## Usage (How You Develop With It)
+
+A typical feature goes through four user interactions—everything between Issue approval and PR approval runs autonomously:
+
+1. **Refine the spec & create an Issue** *(in main tree)*
+   ```text
+   /agent-devflow I want to add user authentication. Let's refine the spec and create an Issue.
+   ```
+   - The agent discusses requirements and acceptance criteria with you, then asks for approval at a `[human-gate]` before running `gh issue create`.
+
+2. **Implement, locally review, open PR & wait for `ai: approved`** *(autonomous, in isolated worktree)*
+   ```text
+   /agent-devflow Implement Issue #12 and take it through PR and CodeRabbit approval.
+   ```
+   - The agent automatically creates a session worktree (`wt.ps1 create`), implements and tests (`test-after`), runs an independent-context `local-review` loop, opens the PR (`wt.ps1 pr`), polls CodeRabbit PR labels (up to 90m), and fixes `ai: changes-requested` automatically (up to 5 iterations) until `ai: approved` is granted.
+
+3. **Merge the PR yourself** *(on GitHub)*
+   - Once the agent reports `ai: approved`, review and merge the PR on GitHub yourself.
+
+4. **Clean up the worktree & branch** *(after merging)*
+   ```text
+   /agent-devflow I merged PR #15. Please clean up the worktree.
+   ```
+   - The agent verifies `MERGED` via `gh pr view`, removes the worktree and local branch (`wt.ps1 cleanup`), and pulls `main`.
+
+### Ad-hoc Prompts
+- **Read-only investigation** *(main tree)*: `/agent-devflow Investigate how authentication tokens are refreshed.`
+- **Quick bug fix** *(isolated worktree)*: `/agent-devflow Fix the login redirect bug.`
+- **Resume an earlier session**: `/agent-devflow Resume my previous worktree session.`
+
 ## Workflow Graph
 
 ```mermaid
