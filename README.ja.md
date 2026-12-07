@@ -81,9 +81,9 @@ flowchart TD
   local_review --> implement_issue
   create_pr --> address_review
   create_pr --> cleanup_worktree
-  create_pr --> end_
+  create_pr --> pause_and_resume
   address_review --> cleanup_worktree
-  address_review --> end_
+  address_review --> address_review
   address_review --> pause_and_resume
 ```
 
@@ -95,8 +95,8 @@ flowchart TD
 | [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | `wt.ps1 create` で worktree を自動作成・移動し、実装とテスト（`test-after`）を実施 |
 | [bug-fix](skills/agent-devflow/playbooks/bug-fix.md) | work | 隔離 worktree 内で再現テスト作成 → 根本修正 → 各種チェック通過 |
 | [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | PR 前に独立コンテキストで diff 全体を監査し、指摘ゼロまで修正ループ |
-| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | `wt.ps1 pr` で PR を作成し、worktree を保持したまま CodeRabbit のラベルを確認 |
-| [address-review](skills/agent-devflow/playbooks/address-review.md) | work | PR ラベルに応じて待機・worktree 復帰修正・再 push・次フェーズ遷移を実施 |
+| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | `wt.ps1 pr` で PR を作成し、worktree を保持したまま CodeRabbit のラベルをポーリング待機（上限90分） |
+| [address-review](skills/agent-devflow/playbooks/address-review.md) | work | `ai: approved` になるまで CodeRabbit の指摘修正〜再レビュー待機をループ（最大5回） |
 | [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | マージ承認（Human Gate）後、PR マージと `wt.ps1 cleanup` で worktree を削除 |
 | [investigation](skills/agent-devflow/playbooks/investigation.md) | service | メインツリーでの読み取り専用調査・設計相談（`writes: []`） |
 | [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | `wt.ps1 current` / `resume` を使った複数セッション間の作業中断・復帰 |
@@ -105,8 +105,8 @@ flowchart TD
 
 | PR ラベル | ワークフローの動作 |
 |---|---|
-| `ai: not-reviewed` / `ai: skipped` | CodeRabbit レビュー待ち（worktree を保持して待機・終了） |
-| `ai: changes-requested` | `wt.ps1 resume` で worktree に復帰し、修正・テスト・再 push |
+| `ai: not-reviewed` / `ai: skipped` | CodeRabbit レビュー完了を定期ポーリング待機（1時間クールダウンを考慮し上限90分、タイムアウト時は `pause-and-resume` へ） |
+| `ai: changes-requested` | `wt.ps1 resume` で worktree に復帰し、修正・テスト・再 push して再レビューを待機（最大5回ループ） |
 | `ai: approved` | レビュー完了（`cleanup-worktree` へ進み、マージ確認後に片付け） |
 
 ## License

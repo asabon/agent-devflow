@@ -81,9 +81,9 @@ flowchart TD
   local_review --> implement_issue
   create_pr --> address_review
   create_pr --> cleanup_worktree
-  create_pr --> end_
+  create_pr --> pause_and_resume
   address_review --> cleanup_worktree
-  address_review --> end_
+  address_review --> address_review
   address_review --> pause_and_resume
 ```
 
@@ -95,8 +95,8 @@ flowchart TD
 | [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | Auto-create a session worktree via `wt.ps1`, implement the Issue, and run tests (`test-after`) |
 | [bug-fix](skills/agent-devflow/playbooks/bug-fix.md) | work | Write a failing reproduction test, fix the root cause, and pass all checks |
 | [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | Audit the full diff in an independent context until zero blocking findings remain |
-| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | Open a PR via `wt.ps1 pr`, preserve the worktree, and inspect CodeRabbit PR labels |
-| [address-review](skills/agent-devflow/playbooks/address-review.md) | work | Branch on CodeRabbit PR labels, resume the worktree, fix issues, and push updates |
+| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | Open a PR via `wt.ps1 pr`, preserve the worktree, and poll CodeRabbit PR labels (up to 90m) |
+| [address-review](skills/agent-devflow/playbooks/address-review.md) | work | Loop on CodeRabbit PR labels (max 5 iterations) until `ai: approved`, fixing issues and pushing updates |
 | [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | Confirm merge (`[human-gate]`), merge the PR, and remove the worktree via `wt.ps1 cleanup` |
 | [investigation](skills/agent-devflow/playbooks/investigation.md) | service | Read-only codebase investigation on the main tree (`writes: []`) |
 | [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | Pause or resume a session worktree using `wt.ps1 current` / `resume` |
@@ -105,8 +105,8 @@ flowchart TD
 
 | PR Label | Workflow Behavior |
 |---|---|
-| `ai: not-reviewed` / `ai: skipped` | Wait for CodeRabbit review; preserve worktree and pause |
-| `ai: changes-requested` | Resume worktree, fix findings with tests, and push for re-review |
+| `ai: not-reviewed` / `ai: skipped` | Poll periodically (up to 90m for 1h free-tier cooldown); hand off to `pause-and-resume` on timeout |
+| `ai: changes-requested` | Resume worktree, fix findings with tests, push, and wait for re-review (max 5 iterations) |
 | `ai: approved` | Review complete; proceed to `cleanup-worktree` for merge confirmation |
 
 ## License

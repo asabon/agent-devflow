@@ -25,13 +25,13 @@ flowchart TD
   router --> investigation
   router --> pause_and_resume
   address_review -->|"PR has ai: approved label and all checks pass"| cleanup_worktree
-  address_review -->|"fixes were pushed for ai: changes-requested and…"| end_
-  address_review -->|"a check fails or human clarification is needed…"| pause_and_resume
+  address_review -->|"PR still has ai: changes-requested after…"| address_review
+  address_review -->|"Max review iterations reached, poll timeout…"| pause_and_resume
   bug_fix -->|"reproduction test fails before the fix, passes…"| local_review
   bug_fix -->|"root cause cannot be reproduced or remains…"| investigation
-  create_pr -->|"PR is created and GitHub Actions CodeRabbit…"| address_review
-  create_pr -->|"PR already has ai: approved label and is ready…"| cleanup_worktree
-  create_pr -->|"PR is created and waiting for CodeRabbit review…"| end_
+  create_pr -->|"PR is created and CodeRabbit review finished…"| address_review
+  create_pr -->|"PR has ai: approved label and is ready for…"| cleanup_worktree
+  create_pr -->|"poll timeout reached while PR is still ai:…"| pause_and_resume
   implement_issue -->|"implementation and new tests are complete and…"| local_review
   implement_issue -->|"a check fails due to an unexpected defect or…"| bug_fix
   implement_issue -->|"blocked on an external dependency or paused…"| end_
@@ -55,10 +55,10 @@ flowchart TD
 
 | Playbook | Kind | Phase | Lifecycle | Exits to |
 |---|---|---|---|---|
-| [address-review](playbooks/address-review.md) | work | extract | hardened | cleanup-worktree, end, pause-and-resume |
+| [address-review](playbooks/address-review.md) | work | extract | hardened | cleanup-worktree, address-review, pause-and-resume |
 | [bug-fix](playbooks/bug-fix.md) | work | expand | tracer | local-review, investigation |
 | [cleanup-worktree](playbooks/cleanup-worktree.md) | work | extract | hardened | - |
-| [create-pr](playbooks/create-pr.md) | work | extract | hardened | address-review, cleanup-worktree, end |
+| [create-pr](playbooks/create-pr.md) | work | extract | hardened | address-review, cleanup-worktree, pause-and-resume |
 | [implement-issue](playbooks/implement-issue.md) | work | expand | tracer | local-review, bug-fix, end |
 | [investigation](playbooks/investigation.md) | service | any | any | spec-to-issue, bug-fix, end |
 | [local-review](playbooks/local-review.md) | gate (tracer → hardened) | expand | any | create-pr, implement-issue |
