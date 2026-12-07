@@ -35,7 +35,7 @@ Read the target GitHub Issue, automatically isolate the session in a dedicated `
 ## Steps
 
 1. Run `${issue_view}` on the target Issue to load requirements, acceptance criteria, and constraints.
-2. Check for an existing session worktree with `${wt_cmd} current -SessionId "<conversation-id>"`; if none exists, create one automatically without asking using `${wt_cmd} create -Branch "<type>/<issue-slug>" -SessionId "<conversation-id>"` (or fall back to `git worktree add` if `wt.ps1` is unavailable), following [Isolate every implementation session](../principles.md#isolate-every-implementation-session).
+2. Check for an existing session worktree with `${wt_cmd} current -SessionId "<conversation-id>"`; if none exists, create one automatically without asking using `${wt_cmd} create -Branch "<type>/<number>-<slug>" -SessionId "<conversation-id>"` (e.g. `feat/12-user-auth`, unless project conventions override it; fall back to `git worktree add` if `wt.ps1` is unavailable), following [Isolate every implementation session](../principles.md#isolate-every-implementation-session).
 3. Move all file operations and command executions into the returned worktree directory.
 4. Plan the minimal implementation diff covering every acceptance criterion and implement the changes inside `${code}`.
 5. Add or update unit and integration tests covering the new behavior and edge cases (`test-after`).
