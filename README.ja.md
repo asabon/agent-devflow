@@ -37,7 +37,6 @@ wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\ag
 issue_create: gh issue create
 issue_view: gh issue view
 pr_view: gh pr view
-pr_merge: gh pr merge
 base_branch: main
 ---
 ```
@@ -97,7 +96,7 @@ flowchart TD
 | [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | PR 前に独立コンテキストで diff 全体を監査し、指摘ゼロまで修正ループ |
 | [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | `wt.ps1 pr` で PR を作成し、worktree を保持したまま CodeRabbit のラベルをポーリング待機（上限90分） |
 | [address-review](skills/agent-devflow/playbooks/address-review.md) | work | `ai: approved` になるまで CodeRabbit の指摘修正〜再レビュー待機をループ（最大5回） |
-| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | マージ承認（Human Gate）後、PR マージと `wt.ps1 cleanup` で worktree を削除 |
+| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | ユーザーのマージ完了報告（`[human-gate]`）後に `MERGED` を確認し、`wt.ps1 cleanup` で worktree を削除 |
 | [investigation](skills/agent-devflow/playbooks/investigation.md) | service | メインツリーでの読み取り専用調査・設計相談（`writes: []`） |
 | [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | `wt.ps1 current` / `resume` を使った複数セッション間の作業中断・復帰 |
 
@@ -107,7 +106,7 @@ flowchart TD
 |---|---|
 | `ai: not-reviewed` / `ai: skipped` | CodeRabbit レビュー完了を定期ポーリング待機（1時間クールダウンを考慮し上限90分、タイムアウト時は `pause-and-resume` へ） |
 | `ai: changes-requested` | `wt.ps1 resume` で worktree に復帰し、修正・テスト・再 push して再レビューを待機（最大5回ループ） |
-| `ai: approved` | レビュー完了（`cleanup-worktree` へ進み、マージ確認後に片付け） |
+| `ai: approved` | レビュー完了（ユーザーのマージ後に `cleanup-worktree` で片付け） |
 
 ## License
 

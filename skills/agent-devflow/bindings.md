@@ -7,7 +7,6 @@ wt_cmd: command prefix to invoke agent-worktree wt.ps1 (or git worktree fallback
 issue_create: command prefix to create a GitHub Issue (e.g. gh issue create)
 issue_view: command prefix to read a GitHub Issue (e.g. gh issue view)
 pr_view: command prefix to inspect a GitHub PR, labels, and comments (e.g. gh pr view)
-pr_merge: command prefix to merge a GitHub PR (e.g. gh pr merge)
 base_branch: default integration branch name (e.g. main)
 ---
 

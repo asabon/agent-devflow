@@ -37,7 +37,6 @@ wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\ag
 issue_create: gh issue create
 issue_view: gh issue view
 pr_view: gh pr view
-pr_merge: gh pr merge
 base_branch: main
 ---
 ```
@@ -97,7 +96,7 @@ flowchart TD
 | [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | Audit the full diff in an independent context until zero blocking findings remain |
 | [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | Open a PR via `wt.ps1 pr`, preserve the worktree, and poll CodeRabbit PR labels (up to 90m) |
 | [address-review](skills/agent-devflow/playbooks/address-review.md) | work | Loop on CodeRabbit PR labels (max 5 iterations) until `ai: approved`, fixing issues and pushing updates |
-| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | Confirm merge (`[human-gate]`), merge the PR, and remove the worktree via `wt.ps1 cleanup` |
+| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | Wait for the user to merge (`[human-gate]`), verify `MERGED`, and remove the worktree via `wt.ps1 cleanup` |
 | [investigation](skills/agent-devflow/playbooks/investigation.md) | service | Read-only codebase investigation on the main tree (`writes: []`) |
 | [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | Pause or resume a session worktree using `wt.ps1 current` / `resume` |
 
@@ -107,7 +106,7 @@ flowchart TD
 |---|---|
 | `ai: not-reviewed` / `ai: skipped` | Poll periodically (up to 90m for 1h free-tier cooldown); hand off to `pause-and-resume` on timeout |
 | `ai: changes-requested` | Resume worktree, fix findings with tests, push, and wait for re-review (max 5 iterations) |
-| `ai: approved` | Review complete; proceed to `cleanup-worktree` for merge confirmation |
+| `ai: approved` | Review complete; ask the user to merge and clean up the worktree in `cleanup-worktree` |
 
 ## License
 
