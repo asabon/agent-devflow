@@ -17,7 +17,7 @@ exits:
 
 ## Purpose
 
-Push the locally reviewed worktree branch, open a GitHub PR via `agent-worktree`, and wait for the GitHub Actions CodeRabbit review to settle (`ai: changes-requested` or `ai: approved`) while preserving the worktree.
+Push the locally reviewed worktree branch, open a GitHub PR, and wait for the GitHub Actions CodeRabbit review to settle (`ai: changes-requested` or `ai: approved`) while preserving the worktree.
 
 ## Parameters
 
@@ -30,7 +30,7 @@ Push the locally reviewed worktree branch, open a GitHub PR via `agent-worktree`
 ## Steps
 
 1. Verify the worktree has a clean working tree (`git status`) and is up to date with `${base_branch}` if needed.
-2. Run `${wt_cmd} pr -Title "<PR title>" -Body "<summary, Issue link, local review & test evidence>"` (or `git push` + `gh pr create` if `wt.ps1` is unavailable).
+2. Push the worktree branch (`git push -u origin <branch>`) and open a PR using `${pr_create} --head <branch> --title "<PR title>" --body "<summary, Issue link, local review & test evidence>"`.
 3. Wait for CodeRabbit review by launching a single background shell command that polls `${pr_view}` every `Poll interval` (up to `Poll timeout`) and exits only when the PR label becomes `ai: approved` or `ai: changes-requested`, or when `Poll timeout` expires. Let the command run in the background without waking the agent on intermediate ticks.
 4. Branch on the observed PR label:
    - `ai: not-reviewed` or `ai: skipped`: continue waiting until `Poll timeout`; if still pending at timeout, exit to `pause-and-resume` with the PR URL and preserved worktree path.
