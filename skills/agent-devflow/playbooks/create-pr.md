@@ -6,18 +6,18 @@ lifecycle: hardened
 kind: work
 exits:
   - to: address-review
-    when: PR is created and CodeRabbit review finished with ai: changes-requested
+    when: PR is created and CodeRabbit review (${coderabbit_review} = true) finished with ai: changes-requested
   - to: cleanup-worktree
-    when: PR has ai: approved label and is ready for merge confirmation
+    when: PR has ai: approved label (when ${coderabbit_review} = true) or PR is created with ${coderabbit_review} = false, and is ready for merge confirmation
   - to: pause-and-resume
-    when: poll timeout reached while PR is still ai: not-reviewed or ai: skipped
+    when: ${coderabbit_review} = true and poll timeout reached while PR is still ai: not-reviewed or ai: skipped
 ---
 
 # Create PR
 
 ## Purpose
 
-Push the locally reviewed worktree branch, open a GitHub PR, and wait for the GitHub Actions CodeRabbit review to settle (`ai: changes-requested` or `ai: approved`) while preserving the worktree.
+Push the locally reviewed worktree branch, open a GitHub PR, and—when `${coderabbit_review}` is `true`—wait for the GitHub Actions CodeRabbit review to settle (`ai: changes-requested` or `ai: approved`) while preserving the worktree; when `${coderabbit_review}` is `false`, skip CodeRabbit polling and proceed directly to `cleanup-worktree`.
 
 ## Parameters
 
@@ -31,16 +31,18 @@ Push the locally reviewed worktree branch, open a GitHub PR, and wait for the Gi
 
 1. Verify the worktree has a clean working tree (`git status`) and is up to date with `${base_branch}` if needed.
 2. Push the worktree branch (`git push -u origin <branch>`) and open a PR using `${pr_create} --head <branch> --title "<PR title>" --body "<summary, Issue link, local review & test evidence>"`.
-3. Wait for CodeRabbit review by launching a single background shell command that polls `${pr_view}` every `Poll interval` (up to `Poll timeout`) and exits only when the PR label becomes `ai: approved` or `ai: changes-requested`, or when `Poll timeout` expires. Let the command run in the background without waking the agent on intermediate ticks.
-4. Branch on the observed PR label:
+3. Check `${coderabbit_review}`:
+   - If `false`: skip CodeRabbit label polling and proceed directly to `cleanup-worktree`.
+   - If `true`: wait for CodeRabbit review by launching a single background shell command that polls `${pr_view}` every `Poll interval` (up to `Poll timeout`) and exits only when the PR label becomes `ai: approved` or `ai: changes-requested`, or when `Poll timeout` expires. Let the command run in the background without waking the agent on intermediate ticks.
+4. When `${coderabbit_review}` is `true`, branch on the observed PR label:
    - `ai: not-reviewed` or `ai: skipped`: continue waiting until `Poll timeout`; if still pending at timeout, exit to `pause-and-resume` with the PR URL and preserved worktree path.
    - `ai: changes-requested`: proceed directly to `address-review`.
    - `ai: approved`: proceed to `cleanup-worktree` for merge confirmation.
 
 ## Done when
 
-- PR URL is recorded, worktree remains intact on disk, and `${pr_view}` observed a terminal review label (`ai: approved` or `ai: changes-requested`) or a clean timeout handoff.
+- PR URL is recorded, worktree remains intact on disk, and either `${coderabbit_review}` is `false` or `${pr_view}` observed a terminal review label (`ai: approved` or `ai: changes-requested`) or a clean timeout handoff.
 
 ## Reply with
 
-- PR URL, worktree path (preserved), observed PR label (`ai: not-reviewed` / `ai: skipped` / `ai: changes-requested` / `ai: approved`), and next state.
+- PR URL, worktree path (preserved), `${coderabbit_review}` mode (and observed PR label `ai: not-reviewed` / `ai: skipped` / `ai: changes-requested` / `ai: approved` when `true`), and next state.

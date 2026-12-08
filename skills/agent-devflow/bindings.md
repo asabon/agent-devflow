@@ -9,6 +9,7 @@ issue_view: command prefix to read a GitHub Issue (e.g. gh issue view)
 pr_create: command prefix to create a GitHub PR (e.g. gh pr create)
 pr_view: command prefix to inspect a GitHub PR, labels, and comments (e.g. gh pr view)
 base_branch: default integration branch name (e.g. main)
+coderabbit_review: whether to wait for and branch on CodeRabbit PR labels (true or false)
 ---
 
 # Bindings

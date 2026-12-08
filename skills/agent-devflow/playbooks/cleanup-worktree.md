@@ -22,8 +22,8 @@ Wait for the user to merge the approved PR themselves, verify the PR is `MERGED`
 
 ## Steps
 
-1. Run `${pr_view}` to inspect the PR merge state (`OPEN` vs `MERGED`), review labels (`ai: approved`), and CI check status.
-2. [human-gate] If the PR is still `OPEN`, report the PR URL and `ai: approved` status to the user, ask them to merge it themselves and notify when done (never merge the PR from the agent); if already `MERGED`, confirm cleanup with the user.
+1. Run `${pr_view}` to inspect the PR merge state (`OPEN` vs `MERGED`), CI check status, and—when `${coderabbit_review}` is `true`—review labels (`ai: approved`).
+2. [human-gate] If the PR is still `OPEN`, report the PR URL and review/CI status (including `ai: approved` when `${coderabbit_review}` is `true`) to the user, ask them to merge it themselves and notify when done (never merge the PR from the agent); if already `MERGED`, confirm cleanup with the user.
 3. Re-run `${pr_view}` to verify the PR state is `MERGED` before deleting any local worktree or branch.
 4. [irreversible] Run `${wt_cmd} cleanup -Branch "<branch>"` to remove the session worktree and local topic branch (prefer `-Branch` over `-Merged` so Squash/Rebase-merged PRs are always cleaned up).
 5. Return to the main tree on `${base_branch}` and pull latest changes (`git pull`).
