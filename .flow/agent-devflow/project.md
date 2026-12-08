@@ -10,6 +10,7 @@ issue_view: gh issue view
 pr_create: gh pr create
 pr_view: gh pr view
 base_branch: main
+coderabbit_review: false
 ---
 
 # Project notes
