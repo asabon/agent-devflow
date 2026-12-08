@@ -22,7 +22,7 @@
 このワークフローは、以下の外部スキルおよび GitHub Actions 連携を前提としています：
 
 1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: セッションごとの `git worktree` 作成・PR 作成・復帰・クリーンアップを行う `wt.ps1` がインストールされていること。
-2. **[asabon/ai-status-labeler](https://github.com/asabon/ai-status-labeler)**: 対象リポジトリに導入されており、CodeRabbit のレビュー結果に応じて PR ラベル（`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`）が自動付与されること。
+2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)**: 対象リポジトリに導入されており、CodeRabbit のレビュー結果に応じて PR ラベル（`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`）が自動付与されること。
 3. **未レビュー PR への定期再レビューキック機構**（例：`asabon/asabon.github.io` の定期ワークフロー）: CodeRabbit の無料枠制限によるスキップや再レビュー待ちの PR に対し、外部から定期的に再レビューをキックする仕組みが動いていること（`agent-devflow` 自体は再キックせず、`ai: approved` の付与をポーリング待機します）。
 
 ## インストール・初期設定
