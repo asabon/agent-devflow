@@ -23,14 +23,15 @@ Push the locally reviewed worktree branch, open a GitHub PR via `agent-worktree`
 
 - Timebox: none
 - Keep worktree: true (preserve the session worktree after PR creation for review follow-ups)
-- Poll interval: 3m (use a timer/schedule tool if available instead of busy-waiting)
+- Poll interval: 3m
 - Poll timeout: 90m (accommodates CodeRabbit per-repo free-tier cooldown of up to 1 hour)
+- Poll mechanism: run a single background shell loop that sleeps `Poll interval` between `${pr_view}` checks and exits only when a terminal label (`ai: approved` or `ai: changes-requested`) appears or `Poll timeout` is reached (avoid waking the AI agent via timer or schedule tools on every 3m tick so intermediate checks consume zero LLM tokens).
 
 ## Steps
 
 1. Verify the worktree has a clean working tree (`git status`) and is up to date with `${base_branch}` if needed.
 2. Run `${wt_cmd} pr -Title "<PR title>" -Body "<summary, Issue link, local review & test evidence>"` (or `git push` + `gh pr create` if `wt.ps1` is unavailable).
-3. Poll `${pr_view}` at the configured interval (up to `Poll timeout`) to inspect the PR labels updated by GitHub Actions / external re-review workflows.
+3. Wait for CodeRabbit review by launching a single background shell command that polls `${pr_view}` every `Poll interval` (up to `Poll timeout`) and exits only when the PR label becomes `ai: approved` or `ai: changes-requested`, or when `Poll timeout` expires. Let the command run in the background without waking the agent on intermediate ticks.
 4. Branch on the observed PR label:
    - `ai: not-reviewed` or `ai: skipped`: continue waiting until `Poll timeout`; if still pending at timeout, exit to `pause-and-resume` with the PR URL and preserved worktree path.
    - `ai: changes-requested`: proceed directly to `address-review`.
