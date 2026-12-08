@@ -7,6 +7,7 @@ code: [skills/**, README.md]
 wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\agent-worktree\scripts\wt.ps1"
 issue_create: gh issue create
 issue_view: gh issue view
+pr_create: gh pr create
 pr_view: gh pr view
 base_branch: main
 ---

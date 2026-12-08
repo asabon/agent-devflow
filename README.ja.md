@@ -21,7 +21,7 @@
 
 このワークフローは、以下の外部スキルおよび GitHub Actions 連携を前提としています：
 
-1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: セッションごとの `git worktree` 作成・PR 作成・復帰・クリーンアップを行う `wt.ps1` がインストールされていること。
+1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: セッションごとの `git worktree` 作成・復帰・クリーンアップを行う `wt.ps1` がインストールされていること。
 2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)**: 対象リポジトリに導入されており、CodeRabbit のレビュー結果に応じて PR ラベル（`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`）が自動付与されること。
 3. **未レビュー PR への定期再レビューキック機構**（例：`asabon/asabon.github.io` の定期ワークフロー）: CodeRabbit の無料枠制限によるスキップや再レビュー待ちの PR に対し、外部から定期的に再レビューをキックする仕組みが動いていること（`agent-devflow` 自体は再キックせず、`ai: approved` の付与をポーリング待機します）。
 
@@ -46,6 +46,7 @@ code: [src/**, test/**]
 wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\agent-worktree\scripts\wt.ps1"
 issue_create: gh issue create
 issue_view: gh issue view
+pr_create: gh pr create
 pr_view: gh pr view
 base_branch: main
 ---
@@ -67,7 +68,7 @@ base_branch: main
    ```text
    /agent-devflow Issue #12 を実装して、PR 作成と CodeRabbit の承認（ai: approved）まで進めてください
    ```
-   - AI が自動で専用 worktree を作成（`wt.ps1 create`）し、実装・テスト、独立コンテキストの事前ローカルレビュー（`local-review`）、PR 作成（`wt.ps1 pr`）まで進めます。
+   - AI が自動で専用 worktree を作成（`wt.ps1 create`）し、実装・テスト、独立コンテキストの事前ローカルレビュー（`local-review`）、PR 作成（`git push` + `gh pr create`）まで進めます。
    - PR 作成後もそのままラベルを定期ポーリング（上限90分）し、`ai: changes-requested` が出れば自動で修正・再 push（最大5回ループ）して **`ai: approved` になるまで完了しません**。
 
 3. **PR をマージする** *（人間が GitHub 上で実施）*
@@ -135,7 +136,7 @@ flowchart TD
 | [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | `wt.ps1 create` で worktree を自動作成・移動し、実装とテスト（`test-after`）を実施 |
 | [bug-fix](skills/agent-devflow/playbooks/bug-fix.md) | work | 隔離 worktree 内で再現テスト作成 → 根本修正 → 各種チェック通過 |
 | [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | PR 前に独立コンテキストで diff 全体を監査し、指摘ゼロまで修正ループ |
-| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | `wt.ps1 pr` で PR を作成し、worktree を保持したまま CodeRabbit のラベルをポーリング待機（上限90分） |
+| [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | `git push` と `gh pr create` で PR を作成し、worktree を保持したまま CodeRabbit のラベルをポーリング待機（上限90分） |
 | [address-review](skills/agent-devflow/playbooks/address-review.md) | work | `ai: approved` になるまで CodeRabbit の指摘修正〜再レビュー待機をループ（最大5回） |
 | [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | ユーザーのマージ完了報告（`[human-gate]`）後に `MERGED` を確認し、`wt.ps1 cleanup` で worktree を削除 |
 | [investigation](skills/agent-devflow/playbooks/investigation.md) | service | メインツリーでの読み取り専用調査・設計相談（`writes: []`） |
