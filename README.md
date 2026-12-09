@@ -35,7 +35,7 @@ npx skills add asabon/agent-devflow -g
 
 To update later, run `npx skills update -g`. *(If you prefer to pin a specific release tag, use `npx skills add https://github.com/asabon/agent-devflow/tree/v0.1.0 -g`.)*
 
-Then create `.flow/agent-devflow/project.md` at the root of your target repository (see [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) for all required bindings, or run `node skills/agent-devflow/scripts/flow.mjs install` to generate a skeleton):
+Run `/agent-devflow setup` in your target repository to inspect its toolchain, check prerequisites, and create `.flow/agent-devflow/project.md` (plus `.gitignore` entries) interactively. Or create `.flow/agent-devflow/project.md` manually at the root of your target repository (see [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) for all required bindings, or run `node skills/agent-devflow/scripts/flow.mjs install` to generate a skeleton):
 
 ```yaml
 ---
@@ -80,6 +80,7 @@ A typical feature goes through four user interactions—everything between Issue
    - The agent verifies `MERGED` via `gh pr view`, removes the worktree and local branch (`wt.ps1 cleanup`), and pulls `main`.
 
 ### Ad-hoc Prompts
+- **Set up or reconfigure a repository** *(main tree)*: `/agent-devflow setup`
 - **Read-only investigation** *(main tree)*: `/agent-devflow Investigate how authentication tokens are refreshed.`
 - **Quick bug fix** *(isolated worktree)*: `/agent-devflow Fix the login redirect bug.`
 - **Resume an earlier session**: `/agent-devflow Resume my previous worktree session.`
