@@ -35,7 +35,7 @@ npx skills add asabon/agent-devflow -g
 
 更新する際は `npx skills update -g` を実行してください。*（特定のリリース版に固定したい場合は `npx skills add https://github.com/asabon/agent-devflow/tree/v0.1.0 -g` を使用してください）*
 
-対象リポジトリのルートに `.flow/agent-devflow/project.md` を作成し、プロジェクト固有のコマンドやパスを設定します（一覧は [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) を参照。`node skills/agent-devflow/scripts/flow.mjs install` で雛形生成も可能です）：
+対象リポジトリで `/agent-devflow setup` を実行すると、ツールチェーンの検出・前提ツールの確認・`.flow/agent-devflow/project.md` の生成（および `.gitignore` の整備）を対話的に行えます。手動で対象リポジトリのルートに `.flow/agent-devflow/project.md` を作成することも可能です（一覧は [skills/agent-devflow/bindings.md](skills/agent-devflow/bindings.md) を参照。`node skills/agent-devflow/scripts/flow.mjs install` で雛形生成も可能です）：
 
 ```yaml
 ---
@@ -81,6 +81,7 @@ base_branch: main
    - AI が `gh pr view` で `MERGED` を確認したうえで `wt.ps1 cleanup` を実行し、`main` ブランチを最新化します。
 
 ### その他のスポット利用例
+- **リポジトリの初期設定・再設定をしたい** *（メインツリー）*: `/agent-devflow setup`
 - **調査・質問だけしたい** *（メインツリー・読み取り専用）*: `/agent-devflow 認証トークンの更新処理を調査して`
 - **突発バグを直したい** *（worktree 自動隔離）*: `/agent-devflow ログイン後のリダイレクト不具合を修正して`
 - **別セッションの作業を再開したい**: `/agent-devflow 前回の作業を再開して`

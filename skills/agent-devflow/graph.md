@@ -13,8 +13,10 @@ flowchart TD
   investigation[/"Investigation"/]
   local_review{{"Local AI Pre-Review (tracer → hardened)"}}
   pause_and_resume[/"Pause and Resume"/]
+  setup[/"Setup"/]
   spec_to_issue["Spec to Issue"]
   end_((end))
+  router --> setup
   router --> spec_to_issue
   router --> implement_issue
   router --> bug_fix
@@ -44,6 +46,7 @@ flowchart TD
   pause_and_resume -->|"resuming an open PR to check labels or address…"| address_review
   pause_and_resume -->|"resuming an approved or merged PR for cleanup"| cleanup_worktree
   pause_and_resume -->|"current session state is summarized and paused…"| end_
+  setup -->|"project configuration and .gitignore are…"| end_
   spec_to_issue -->|"the GitHub Issue is created and the user wants…"| implement_issue
   spec_to_issue -->|"the GitHub Issue is created for later and no…"| end_
   classDef throwaway fill:#fde68a,stroke:#b45309,color:#000
@@ -63,4 +66,5 @@ flowchart TD
 | [investigation](playbooks/investigation.md) | service | any | any | spec-to-issue, bug-fix, end |
 | [local-review](playbooks/local-review.md) | gate (tracer → hardened) | expand | any | create-pr, implement-issue |
 | [pause-and-resume](playbooks/pause-and-resume.md) | service | any | any | implement-issue, address-review, cleanup-worktree, end |
+| [setup](playbooks/setup.md) | service | any | any | end |
 | [spec-to-issue](playbooks/spec-to-issue.md) | work | expand | tracer | implement-issue, end |
