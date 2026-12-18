@@ -1,9 +1,9 @@
 ---
 # Values of agent-devflow's bindings for this repository. Lives at .flow/agent-devflow/project.md.
-test: node skills/agent-devflow/scripts/validate.mjs skills/agent-devflow --project .
+test: node skills/agent-devflow/scripts/validate.mjs skills/agent-devflow --project . && node --test
 lint: echo "no linter configured"
 typecheck: echo "no typechecker configured"
-code: [skills/**, README.md]
+code: [skills/**, tests/**, .github/**, README.md, README.ja.md]
 wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\agent-worktree\scripts\wt.ps1"
 issue_create: gh issue create
 issue_view: gh issue view
