@@ -6,7 +6,7 @@ compatibility: Requires Node.js 18+ for scripts/flow.mjs.
 
 # agent-devflow
 
-Solo Issue-driven development workflow: refine specifications in chat into a GitHub Issue, implement autonomously inside a session-isolated `git worktree` (`agent-worktree`), run an independent-context local AI review to catch issues before CodeRabbit runs, open a PR, and handle CodeRabbit PR review labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`) through merge and worktree cleanup.
+Solo Issue-driven development workflow: refine specifications in chat into a GitHub Issue, implement autonomously inside a session-isolated `git worktree` (`agent-worktree`), run an independent-context local AI review to catch issues before CodeRabbit runs, open a PR, and handle CodeRabbit PR review labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`, `ai: unknown`) through merge and worktree cleanup.
 
 Read [principles.md](principles.md) once at the start of a task.
 

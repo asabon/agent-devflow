@@ -28,12 +28,12 @@ flowchart TD
   router --> pause_and_resume
   address_review -->|"PR has ai: approved label (or…"| cleanup_worktree
   address_review -->|"PR still has ai: changes-requested after…"| address_review
-  address_review -->|"Max review iterations reached, poll timeout…"| pause_and_resume
+  address_review -->|"Max review iterations reached, PR has ai:…"| pause_and_resume
   bug_fix -->|"reproduction test fails before the fix, passes…"| local_review
   bug_fix -->|"root cause cannot be reproduced or remains…"| investigation
   create_pr -->|"PR is created and CodeRabbit review…"| address_review
   create_pr -->|"PR has ai: approved label (when…"| cleanup_worktree
-  create_pr -->|"${coderabbit_review} = true and poll timeout…"| pause_and_resume
+  create_pr -->|"${coderabbit_review} = true and either PR…"| pause_and_resume
   implement_issue -->|"implementation and new tests are complete and…"| local_review
   implement_issue -->|"a check fails due to an unexpected defect or…"| bug_fix
   implement_issue -->|"blocked on an external dependency or paused…"| end_

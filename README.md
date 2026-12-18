@@ -14,7 +14,7 @@ A solo, Issue-driven development workflow skill generated with `vajra`. It guide
 - **Spec-to-Issue in main tree**: Refine requirements and acceptance criteria in chat before creating a GitHub Issue (with explicit human approval).
 - **Automatic `git worktree` isolation**: Each implementation session automatically creates and works inside an isolated worktree via [agent-worktree](https://github.com/asabon/agent-worktree) (`wt.ps1`), enabling parallel multi-session development without polluting `main`.
 - **Independent local AI pre-review**: Audits the full diff in an independent context (`local-review`) before opening a PR, catching bugs, design flaws, and missing tests locally to minimize CodeRabbit review usage.
-- **CodeRabbit PR label contract**: Handles GitHub Actions–triggered CodeRabbit reviews via PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`).
+- **CodeRabbit PR label contract**: Handles GitHub Actions–triggered CodeRabbit reviews via PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`, `ai: unknown`).
 - **Reusable across repositories**: Repository-specific commands and paths are parameterized as bindings in `.flow/agent-devflow/project.md`.
 
 ## Prerequisites
@@ -22,7 +22,7 @@ A solo, Issue-driven development workflow skill generated with `vajra`. It guide
 This workflow relies on the following external tools and GitHub Actions integrations:
 
 1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: Installed so `wt.ps1` can manage session-isolated `git worktree` creation, resume, and cleanup.
-2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)**: Configured on the target repository so CodeRabbit review outcomes automatically apply PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`).
+2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)** (v1.3.0+): Configured on the target repository so CodeRabbit review outcomes automatically apply PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`, `ai: unknown`).
 3. **Scheduled re-review trigger** (e.g. via `asabon/asabon.github.io`): A periodic GitHub Actions workflow that re-triggers CodeRabbit on unreviewed/skipped PRs (accommodating per-repo free-tier rate limits) so `agent-devflow` only needs to poll for `ai: approved`.
 
 ## Installation & Setup
@@ -149,6 +149,7 @@ flowchart TD
 | `ai: not-reviewed` / `ai: skipped` | Poll periodically (up to 90m for 1h free-tier cooldown); hand off to `pause-and-resume` on timeout |
 | `ai: changes-requested` | Resume worktree, fix findings with tests, push, and wait for re-review (max 5 iterations) |
 | `ai: approved` | Review complete; ask the user to merge and clean up the worktree in `cleanup-worktree` |
+| `ai: unknown` | Unrecognized CodeRabbit review verdict; hand off to `pause-and-resume` for human inspection |
 
 ## License
 
