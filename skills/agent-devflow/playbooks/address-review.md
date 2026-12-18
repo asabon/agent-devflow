@@ -46,7 +46,7 @@ Loop on CodeRabbit (when `${coderabbit_review}` is `true`) and human PR review f
      - If `ai: not-reviewed` or `ai: skipped`: launch a single background shell loop that polls `${pr_view}` every `Poll interval` up to `Poll timeout` and exits only when the label settles or times out; if still pending at timeout, exit to `pause-and-resume`.
      - If `ai: unknown`: exit to `pause-and-resume` with the PR URL and preserved worktree path so the user can inspect the unrecognized CodeRabbit review output on GitHub.
      - If `ai: changes-requested` (or human review comments exist): if `Max review iterations` is reached, exit to `pause-and-resume` for human intervention; otherwise continue to step 3.
-3. Resume the session worktree using `${wt_cmd} resume -SessionId "<conversation-id>"` (or `-Branch "<branch>"`) and switch to that directory.
+3. Resume the session worktree using `${wt_cmd} resume --session-id "<conversation-id>"` (or `--branch "<branch>"`) and switch to that directory.
 4. For each requested change, verify whether it is a valid bug or design gap (following [Fix root causes](../principles.md#fix-root-causes)), update `${code}` and add regression tests where appropriate.
 5. Run `${test}`, `${lint}`, and `${typecheck}` in the worktree and confirm all exit 0.
 6. Commit the fixes and run `git push` to update the PR (when `${coderabbit_review}` is `true`, so the external workflow can re-trigger CodeRabbit review).

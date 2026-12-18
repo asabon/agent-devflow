@@ -31,7 +31,7 @@ Reproduce a defect with a failing test inside an isolated session worktree, fix 
 
 ## Steps
 
-1. Ensure an isolated worktree is active (`${wt_cmd} current` or `${wt_cmd} create -Branch "fix/<slug>" -SessionId "<conversation-id>"`), following [Isolate every implementation session](../principles.md#isolate-every-implementation-session).
+1. Ensure an isolated worktree is active (`${wt_cmd} current --session-id "<conversation-id>"` or `${wt_cmd} create --branch "fix/<slug>" --session-id "<conversation-id>"`, omitting `--session-id` if unavailable), following [Isolate every implementation session](../principles.md#isolate-every-implementation-session).
 2. Write a minimal failing test that reproduces the reported symptom, following [Fix root causes](../principles.md#fix-root-causes).
 3. Run `${test}` and observe the reproduction test failing for the expected reason.
 4. Implement the root-cause fix inside `${code}` without masking unrelated failures.
