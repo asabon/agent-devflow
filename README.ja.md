@@ -14,7 +14,7 @@
 - **メインツリーでの仕様詰め → Issue 化**: チャットで AI と仕様・受け入れ条件を詰め、人間の承認（Human Gate）後に GitHub Issue を作成します。
 - **`git worktree` による自動環境隔離**: Issue 実装時は [agent-worktree](https://github.com/asabon/agent-worktree)（`wt.ps1`）を使ってセッション専用の worktree を自動作成・移動し、複数セッションでの並行開発を可能にします。
 - **独立コンテキストでの事前ローカル AI レビュー**: PR 作成前に別コンテキストで diff 全体・設計・エッジケース・セキュリティを徹底レビュー（`local-review`）し、CodeRabbit の無料枠消費と指摘数を抑えます。
-- **CodeRabbit PR ラベル連携**: GitHub Actions で自動実行される CodeRabbit の結果を PR ラベル（`ai: not-reviewed` / `ai: skipped` / `ai: changes-requested` / `ai: approved`）で判定し、待機・修正・完了を分岐します。
+- **CodeRabbit PR ラベル連携**: GitHub Actions で自動実行される CodeRabbit の結果を PR ラベル（`ai: not-reviewed` / `ai: skipped` / `ai: changes-requested` / `ai: approved` / `ai: unknown`）で判定し、待機・修正・完了・エスカレーションを分岐します。
 - **リポジトリ非依存の再利用性**: コマンドやパスはバインディング（`${...}`）として抽象化されており、別リポジトリでも `.flow/agent-devflow/project.md` を用意するだけで再利用できます。
 
 ## 前提条件
@@ -22,7 +22,7 @@
 このワークフローは、以下の外部スキルおよび GitHub Actions 連携を前提としています：
 
 1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: セッションごとの `git worktree` 作成・復帰・クリーンアップを行う `wt.ps1` がインストールされていること。
-2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)**: 対象リポジトリに導入されており、CodeRabbit のレビュー結果に応じて PR ラベル（`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`）が自動付与されること。
+2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)**（v1.3.0 以降）: 対象リポジトリに導入されており、CodeRabbit のレビュー結果に応じて PR ラベル（`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`, `ai: unknown`）が自動付与されること。
 3. **未レビュー PR への定期再レビューキック機構**（例：`asabon/asabon.github.io` の定期ワークフロー）: CodeRabbit の無料枠制限によるスキップや再レビュー待ちの PR に対し、外部から定期的に再レビューをキックする仕組みが動いていること（`agent-devflow` 自体は再キックせず、`ai: approved` の付与をポーリング待機します）。
 
 ## インストール・初期設定
@@ -150,6 +150,7 @@ flowchart TD
 | `ai: not-reviewed` / `ai: skipped` | CodeRabbit レビュー完了を定期ポーリング待機（1時間クールダウンを考慮し上限90分、タイムアウト時は `pause-and-resume` へ） |
 | `ai: changes-requested` | `wt.ps1 resume` で worktree に復帰し、修正・テスト・再 push して再レビューを待機（最大5回ループ） |
 | `ai: approved` | レビュー完了（ユーザーのマージ後に `cleanup-worktree` で片付け） |
+| `ai: unknown` | 判定不能な CodeRabbit レビュー結果を検出したため `pause-and-resume` へ移行し、人間による確認を依頼 |
 
 ## License
 
