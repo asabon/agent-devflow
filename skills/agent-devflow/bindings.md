@@ -3,7 +3,7 @@ test: command that runs the project's test suite and exits non-zero on failure
 lint: command that runs the project's linter or formatter check and exits non-zero on failure
 typecheck: command that runs static type checking and exits non-zero on failure
 code: globs of source and test files that implementation playbooks may edit
-wt_cmd: command prefix to invoke agent-worktree wt.ps1 (or git worktree fallback)
+wt_cmd: command prefix to invoke agent-worktree wt.mjs (or wt.ps1 / git worktree fallback)
 issue_create: command prefix to create a GitHub Issue (e.g. gh issue create)
 issue_view: command prefix to read a GitHub Issue (e.g. gh issue view)
 pr_create: command prefix to create a GitHub PR (e.g. gh pr create)

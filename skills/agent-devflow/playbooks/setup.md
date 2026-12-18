@@ -26,7 +26,7 @@ Configure or update `agent-devflow` for the current repository on the main tree:
 2. Check prerequisites in read-only mode and record any missing tools or auth issues:
    - `node --version` (Node.js 18+ for `scripts/flow.mjs` / `scripts/validate.mjs`)
    - `gh auth status` (GitHub CLI authentication for `${issue_create}`, `${issue_view}`, `${pr_create}`, `${pr_view}`)
-   - `agent-worktree` (`wt.ps1` availability for `${wt_cmd}`, or note `git worktree` fallback)
+   - `agent-worktree` (`wt.mjs` availability for `${wt_cmd}`, or `wt.ps1` / `git worktree` fallback)
 3. Draft the proposed bindings for `.flow/agent-devflow/project.md` based on [bindings.md](../bindings.md) — covering `test`, `lint`, `typecheck`, `code`, `wt_cmd`, `issue_create`, `issue_view`, `pr_create`, `pr_view`, `base_branch`, and `coderabbit_review` (`true` if CodeRabbit `ai: *` PR label automation is configured, `false` otherwise) — along with concise project notes.
 4. Inspect `.gitignore` at the repository root for runtime state and worktree entries (`.flow/*/state.json`, `.flow/*/log.jsonl`, `.flow/*/runs/`, and any local worktree directory if worktrees are created inside the repository).
 5. [human-gate] Present the proposed `.flow/agent-devflow/project.md` contents, any suggested `.gitignore` additions, and prerequisite check results to the user, and ask for explicit confirmation or adjustments.

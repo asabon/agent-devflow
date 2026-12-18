@@ -28,9 +28,9 @@ Safely pause an in-progress session or automatically locate and resume an existi
 
 ## Steps
 
-1. Run `${wt_cmd} current -SessionId "<conversation-id>"` and `${wt_cmd} list` to inspect active worktrees, session bindings, and PR statuses.
+1. Run `${wt_cmd} current --session-id "<conversation-id>"` (when a session ID is available) and `${wt_cmd} list` to inspect active worktrees, session bindings, and PR statuses.
 2. If resuming an existing task:
-   - Run `${wt_cmd} resume -SessionId "<conversation-id>"` (or `-Branch "<branch>"`), inspect `git status` and `git log -n 5`, and check `${pr_view}` if a PR exists.
+   - Run `${wt_cmd} resume --session-id "<conversation-id>"` (or `--branch "<branch>"`), inspect `git status` and `git log -n 5`, and check `${pr_view}` if a PR exists.
    - Route to `implement-issue`, `address-review`, or `cleanup-worktree` based on the observed state.
 3. If pausing mid-task:
    - Summarize completed work, uncommitted or committed state in the worktree, and the exact next step, then exit to `end`.

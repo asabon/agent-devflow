@@ -12,7 +12,7 @@ A solo, Issue-driven development workflow skill generated with `vajra`. It guide
 ## Features
 
 - **Spec-to-Issue in main tree**: Refine requirements and acceptance criteria in chat before creating a GitHub Issue (with explicit human approval).
-- **Automatic `git worktree` isolation**: Each implementation session automatically creates and works inside an isolated worktree via [agent-worktree](https://github.com/asabon/agent-worktree) (`wt.ps1`), enabling parallel multi-session development without polluting `main`.
+- **Automatic `git worktree` isolation**: Each implementation session automatically creates and works inside an isolated worktree via [agent-worktree](https://github.com/asabon/agent-worktree) (`wt.mjs`, cross-platform Node.js CLI; `wt.ps1` wrapper also supported), enabling parallel multi-session development without polluting `main`.
 - **Independent local AI pre-review**: Audits the full diff in an independent context (`local-review`) before opening a PR, catching bugs, design flaws, and missing tests locally to minimize CodeRabbit review usage.
 - **CodeRabbit PR label contract**: Handles GitHub Actions–triggered CodeRabbit reviews via PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`, `ai: unknown`).
 - **Reusable across repositories**: Repository-specific commands and paths are parameterized as bindings in `.flow/agent-devflow/project.md`.
@@ -21,7 +21,7 @@ A solo, Issue-driven development workflow skill generated with `vajra`. It guide
 
 This workflow relies on the following external tools and GitHub Actions integrations:
 
-1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: Installed so `wt.ps1` can manage session-isolated `git worktree` creation, resume, and cleanup.
+1. **[asabon/agent-worktree](https://github.com/asabon/agent-worktree)**: Installed so `wt.mjs` (Node.js 18+ cross-platform CLI; backward-compatible `wt.ps1` wrapper also available on Windows) can manage session-isolated `git worktree` creation, resume, and cleanup.
 2. **[asabon/ai-review-status-labeler](https://github.com/asabon/ai-review-status-labeler)** (v1.3.0+): Configured on the target repository so CodeRabbit review outcomes automatically apply PR labels (`ai: not-reviewed`, `ai: skipped`, `ai: changes-requested`, `ai: approved`, `ai: unknown`).
 3. **Scheduled re-review trigger** (e.g. via `asabon/asabon.github.io`): A periodic GitHub Actions workflow that re-triggers CodeRabbit on unreviewed/skipped PRs (accommodating per-repo free-tier rate limits) so `agent-devflow` only needs to poll for `ai: approved`.
 
@@ -43,7 +43,7 @@ test: pnpm test
 lint: pnpm lint
 typecheck: pnpm typecheck
 code: [src/**, test/**]
-wt_cmd: powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\skills\agent-worktree\scripts\wt.ps1"
+wt_cmd: node "$HOME/.agents/skills/agent-worktree/scripts/wt.mjs"
 issue_create: gh issue create
 issue_view: gh issue view
 pr_create: gh pr create
@@ -68,7 +68,7 @@ A typical feature goes through four user interactions—everything between Issue
    ```text
    /agent-devflow Implement Issue #12 and take it through PR and CodeRabbit approval.
    ```
-   - The agent automatically creates a session worktree (`wt.ps1 create`), implements and tests (`test-after`), runs an independent-context `local-review` loop, opens the PR (`git push` + `gh pr create`), polls CodeRabbit PR labels (up to 90m), and fixes `ai: changes-requested` automatically (up to 5 iterations) until `ai: approved` is granted.
+   - The agent automatically creates a session worktree (`wt.mjs create`), implements and tests (`test-after`), runs an independent-context `local-review` loop, opens the PR (`git push` + `gh pr create`), polls CodeRabbit PR labels (up to 90m), and fixes `ai: changes-requested` automatically (up to 5 iterations) until `ai: approved` is granted.
 
 3. **Merge the PR yourself** *(on GitHub)*
    - Once the agent reports `ai: approved`, review and merge the PR on GitHub yourself.
@@ -77,7 +77,7 @@ A typical feature goes through four user interactions—everything between Issue
    ```text
    /agent-devflow I merged PR #15. Please clean up the worktree.
    ```
-   - The agent verifies `MERGED` via `gh pr view`, removes the worktree and local branch (`wt.ps1 cleanup`), and pulls `main`.
+   - The agent verifies `MERGED` via `gh pr view`, removes the worktree and local branch (`wt.mjs cleanup`), and pulls `main`.
 
 ### Ad-hoc Prompts
 - **Set up or reconfigure a repository** *(main tree)*: `/agent-devflow setup`
@@ -133,14 +133,14 @@ flowchart TD
 | Playbook | Kind | Purpose |
 |---|---|---|
 | [spec-to-issue](skills/agent-devflow/playbooks/spec-to-issue.md) | work | Refine specs in chat on the main tree and create a GitHub Issue after approval (`[human-gate]`) |
-| [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | Auto-create a session worktree via `wt.ps1`, implement the Issue, and run tests (`test-after`) |
+| [implement-issue](skills/agent-devflow/playbooks/implement-issue.md) | work | Auto-create a session worktree via `wt.mjs`, implement the Issue, and run tests (`test-after`) |
 | [bug-fix](skills/agent-devflow/playbooks/bug-fix.md) | work | Write a failing reproduction test, fix the root cause, and pass all checks |
 | [local-review](skills/agent-devflow/playbooks/local-review.md) | gate | Audit the full diff in an independent context until zero blocking findings remain |
 | [create-pr](skills/agent-devflow/playbooks/create-pr.md) | work | Push branch and open a PR via `gh pr create`, preserve the worktree, and poll CodeRabbit PR labels (up to 90m) |
 | [address-review](skills/agent-devflow/playbooks/address-review.md) | work | Loop on CodeRabbit PR labels (max 5 iterations) until `ai: approved`, fixing issues and pushing updates |
-| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | Wait for the user to merge (`[human-gate]`), verify `MERGED`, and remove the worktree via `wt.ps1 cleanup` |
+| [cleanup-worktree](skills/agent-devflow/playbooks/cleanup-worktree.md) | work | Wait for the user to merge (`[human-gate]`), verify `MERGED`, and remove the worktree via `wt.mjs cleanup` |
 | [investigation](skills/agent-devflow/playbooks/investigation.md) | service | Read-only codebase investigation on the main tree (`writes: []`) |
-| [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | Pause or resume a session worktree using `wt.ps1 current` / `resume` |
+| [pause-and-resume](skills/agent-devflow/playbooks/pause-and-resume.md) | service | Pause or resume a session worktree using `wt.mjs current` / `resume` |
 
 ## CodeRabbit PR Label Contract
 
