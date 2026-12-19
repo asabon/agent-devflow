@@ -4,7 +4,6 @@
 [![CI](https://github.com/asabon/agent-devflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/asabon/agent-devflow/actions/workflows/ci.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-vajra_0.3.0-purple.svg)](skills/agent-devflow/SKILL.md)
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933.svg?logo=node.js&logoColor=white)](skills/agent-devflow/scripts/flow.mjs)
-[![GitHub Issues](https://img.shields.io/github/issues/asabon/agent-devflow)](https://github.com/asabon/agent-devflow/issues)
 
 English | [日本語](README.ja.md)
 
